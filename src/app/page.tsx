@@ -4,15 +4,45 @@ import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { motion, useScroll, useTransform } from 'framer-motion'
-import { ArrowRight, Github, Linkedin, Mail, ExternalLink, Code2, Layers, Zap } from 'lucide-react'
+import { ArrowRight, Github, Linkedin, Mail, ExternalLink, Code2, Layers, Zap, Send, Loader2 } from 'lucide-react'
+import toast from 'react-hot-toast'
 import { About, Project } from '@/types'
 
 export default function HomePage() {
   const [about, setAbout] = useState<About | null>(null)
   const [projects, setProjects] = useState<Project[]>([])
   const [loading, setLoading] = useState(true)
+  const [form, setForm] = useState({ name: '', email: '', subject: '', message: '' })
+  const [sending, setSending] = useState(false)
   const { scrollY } = useScroll()
   const heroY = useTransform(scrollY, [0, 500], [0, -100])
+
+  async function handleContactSubmit(e: React.FormEvent) {
+    e.preventDefault()
+    if (!form.name.trim() || !form.email.trim() || !form.message.trim()) {
+      toast.error('Please fill in name, email, and message')
+      return
+    }
+    setSending(true)
+    try {
+      const res = await fetch('/api/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(form),
+      })
+      const data = await res.json()
+      if (data.success) {
+        toast.success(data.message || 'Message sent successfully!')
+        setForm({ name: '', email: '', subject: '', message: '' })
+      } else {
+        toast.error(data.error || 'Failed to send message')
+      }
+    } catch {
+      toast.error('Failed to send message. Please try again.')
+    } finally {
+      setSending(false)
+    }
+  }
 
   useEffect(() => {
     async function fetchData() {
@@ -421,11 +451,12 @@ export default function HomePage() {
 
       {/* CONTACT */}
       <section id="contact" className="py-32" style={{ borderTop: '1px solid rgba(56,189,248,0.08)', background: 'rgba(14,30,58,0.3)' }}>
-        <div className="container-main text-center">
+        <div className="container-main">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
+            className="text-center max-w-2xl mx-auto"
           >
             <p className="section-label mb-4">Get In Touch</p>
             <h2 className="font-display mb-6" style={{ fontSize: 'clamp(2.5rem, 7vw, 5rem)', color: '#E8F4FF', lineHeight: 1.1 }}>
@@ -435,10 +466,128 @@ export default function HomePage() {
             <p className="font-body max-w-xl mx-auto mb-12" style={{ color: 'rgba(148,185,220,0.7)' }}>
               Have a project in mind? I&apos;d love to hear about it. Send me a message and let&apos;s create something great together.
             </p>
-            <Link href={`mailto:${about?.email ?? 'hello@example.com'}`} className="btn-primary text-base px-8 py-4">
-              <Mail size={18} /> Send Email <ArrowRight size={16} />
-            </Link>
           </motion.div>
+
+          <motion.form
+            onSubmit={handleContactSubmit}
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ delay: 0.1 }}
+            className="max-w-2xl mx-auto space-y-4"
+          >
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label className="block font-mono text-xs mb-2" style={{ color: 'rgba(148,185,220,0.5)' }}>
+                  NAME <span style={{ color: '#38BDF8' }}>*</span>
+                </label>
+                <input
+                  type="text"
+                  value={form.name}
+                  onChange={(e) => setForm({ ...form, name: e.target.value })}
+                  placeholder="Your name"
+                  required
+                  className="w-full px-4 py-3 rounded-xl font-body text-sm transition-colors focus:outline-none"
+                  style={{
+                    background: 'rgba(14,30,58,0.5)',
+                    border: '1px solid rgba(56,189,248,0.15)',
+                    color: '#E8F4FF',
+                  }}
+                  onFocus={(e) => (e.target.style.borderColor = 'rgba(56,189,248,0.5)')}
+                  onBlur={(e) => (e.target.style.borderColor = 'rgba(56,189,248,0.15)')}
+                />
+              </div>
+              <div>
+                <label className="block font-mono text-xs mb-2" style={{ color: 'rgba(148,185,220,0.5)' }}>
+                  EMAIL <span style={{ color: '#38BDF8' }}>*</span>
+                </label>
+                <input
+                  type="email"
+                  value={form.email}
+                  onChange={(e) => setForm({ ...form, email: e.target.value })}
+                  placeholder="you@example.com"
+                  required
+                  className="w-full px-4 py-3 rounded-xl font-body text-sm transition-colors focus:outline-none"
+                  style={{
+                    background: 'rgba(14,30,58,0.5)',
+                    border: '1px solid rgba(56,189,248,0.15)',
+                    color: '#E8F4FF',
+                  }}
+                  onFocus={(e) => (e.target.style.borderColor = 'rgba(56,189,248,0.5)')}
+                  onBlur={(e) => (e.target.style.borderColor = 'rgba(56,189,248,0.15)')}
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block font-mono text-xs mb-2" style={{ color: 'rgba(148,185,220,0.5)' }}>
+                SUBJECT
+              </label>
+              <input
+                type="text"
+                value={form.subject}
+                onChange={(e) => setForm({ ...form, subject: e.target.value })}
+                placeholder="What's this about?"
+                className="w-full px-4 py-3 rounded-xl font-body text-sm transition-colors focus:outline-none"
+                style={{
+                  background: 'rgba(14,30,58,0.5)',
+                  border: '1px solid rgba(56,189,248,0.15)',
+                  color: '#E8F4FF',
+                }}
+                onFocus={(e) => (e.target.style.borderColor = 'rgba(56,189,248,0.5)')}
+                onBlur={(e) => (e.target.style.borderColor = 'rgba(56,189,248,0.15)')}
+              />
+            </div>
+
+            <div>
+              <label className="block font-mono text-xs mb-2" style={{ color: 'rgba(148,185,220,0.5)' }}>
+                MESSAGE <span style={{ color: '#38BDF8' }}>*</span>
+              </label>
+              <textarea
+                value={form.message}
+                onChange={(e) => setForm({ ...form, message: e.target.value })}
+                placeholder="Tell me about your project, idea, or just say hello..."
+                rows={6}
+                required
+                className="w-full px-4 py-3 rounded-xl font-body text-sm transition-colors focus:outline-none resize-none"
+                style={{
+                  background: 'rgba(14,30,58,0.5)',
+                  border: '1px solid rgba(56,189,248,0.15)',
+                  color: '#E8F4FF',
+                }}
+                onFocus={(e) => (e.target.style.borderColor = 'rgba(56,189,248,0.5)')}
+                onBlur={(e) => (e.target.style.borderColor = 'rgba(56,189,248,0.15)')}
+              />
+            </div>
+
+            <div className="flex flex-col sm:flex-row gap-3 items-center justify-between pt-2">
+              <p className="font-mono text-xs" style={{ color: 'rgba(148,185,220,0.4)' }}>
+                Or email directly at{' '}
+                <a
+                  href={`mailto:${about?.email ?? 'hello@example.com'}`}
+                  style={{ color: '#38BDF8' }}
+                  className="hover:underline"
+                >
+                  {about?.email ?? 'hello@example.com'}
+                </a>
+              </p>
+              <button
+                type="submit"
+                disabled={sending}
+                className="btn-primary text-base px-8 py-4 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {sending ? (
+                  <>
+                    <Loader2 size={18} className="animate-spin" /> Sending...
+                  </>
+                ) : (
+                  <>
+                    <Send size={16} /> Send Message <ArrowRight size={16} />
+                  </>
+                )}
+              </button>
+            </div>
+          </motion.form>
         </div>
       </section>
 
